@@ -1,0 +1,397 @@
+{
+  "schemaVersion": 1,
+  "id": "launch-1",
+  "date": "2026-12-16",
+  "prompts": [
+    {
+      "id": "planets",
+      "text": "Name one of the eight planets in our solar system. Use its English name.",
+      "answers": [
+        {
+          "canonical": "Earth",
+          "aliases": [],
+          "tier": "plankton"
+        },
+        {
+          "canonical": "Mars",
+          "aliases": [],
+          "tier": "clever"
+        },
+        {
+          "canonical": "Jupiter",
+          "aliases": [],
+          "tier": "clever"
+        },
+        {
+          "canonical": "Saturn",
+          "aliases": [],
+          "tier": "schooler"
+        },
+        {
+          "canonical": "Venus",
+          "aliases": [],
+          "tier": "rare"
+        },
+        {
+          "canonical": "Mercury",
+          "aliases": [],
+          "tier": "deep"
+        },
+        {
+          "canonical": "Neptune",
+          "aliases": [],
+          "tier": "deep"
+        },
+        {
+          "canonical": "Uranus",
+          "aliases": [],
+          "tier": "krillion"
+        }
+      ]
+    },
+    {
+      "id": "chess-pieces",
+      "text": "Name a type of piece in standard chess, including pawns.",
+      "answers": [
+        {
+          "canonical": "King",
+          "aliases": [
+            "kings"
+          ],
+          "tier": "plankton"
+        },
+        {
+          "canonical": "Queen",
+          "aliases": [
+            "queens"
+          ],
+          "tier": "clever"
+        },
+        {
+          "canonical": "Pawn",
+          "aliases": [
+            "pawns"
+          ],
+          "tier": "schooler"
+        },
+        {
+          "canonical": "Knight",
+          "aliases": [
+            "knights"
+          ],
+          "tier": "rare"
+        },
+        {
+          "canonical": "Rook",
+          "aliases": [
+            "rooks",
+            "castle",
+            "castles"
+          ],
+          "tier": "deep"
+        },
+        {
+          "canonical": "Bishop",
+          "aliases": [
+            "bishops"
+          ],
+          "tier": "krillion"
+        }
+      ]
+    },
+    {
+      "id": "long-months",
+      "text": "Name a Gregorian calendar month with 31 days.",
+      "answers": [
+        {
+          "canonical": "January",
+          "aliases": [
+            "jan"
+          ],
+          "tier": "plankton"
+        },
+        {
+          "canonical": "December",
+          "aliases": [
+            "dec"
+          ],
+          "tier": "clever"
+        },
+        {
+          "canonical": "July",
+          "aliases": [
+            "jul"
+          ],
+          "tier": "schooler"
+        },
+        {
+          "canonical": "August",
+          "aliases": [
+            "aug"
+          ],
+          "tier": "rare"
+        },
+        {
+          "canonical": "March",
+          "aliases": [
+            "mar"
+          ],
+          "tier": "rare"
+        },
+        {
+          "canonical": "October",
+          "aliases": [
+            "oct"
+          ],
+          "tier": "deep"
+        },
+        {
+          "canonical": "May",
+          "aliases": [],
+          "tier": "krillion"
+        }
+      ]
+    },
+    {
+      "id": "continents",
+      "text": "Name a continent in the seven-continent model. Australia is the continent in this model.",
+      "answers": [
+        {
+          "canonical": "Europe",
+          "aliases": [],
+          "tier": "plankton"
+        },
+        {
+          "canonical": "Asia",
+          "aliases": [],
+          "tier": "clever"
+        },
+        {
+          "canonical": "Africa",
+          "aliases": [],
+          "tier": "schooler"
+        },
+        {
+          "canonical": "North America",
+          "aliases": [],
+          "tier": "rare"
+        },
+        {
+          "canonical": "South America",
+          "aliases": [],
+          "tier": "rare"
+        },
+        {
+          "canonical": "Australia",
+          "aliases": [],
+          "tier": "deep"
+        },
+        {
+          "canonical": "Antarctica",
+          "aliases": [],
+          "tier": "krillion"
+        }
+      ]
+    },
+    {
+      "id": "first-elements",
+      "text": "Name an element with atomic number 1 through 10. Names or symbols count.",
+      "answers": [
+        {
+          "canonical": "Oxygen",
+          "aliases": [
+            "O"
+          ],
+          "tier": "plankton"
+        },
+        {
+          "canonical": "Hydrogen",
+          "aliases": [
+            "H"
+          ],
+          "tier": "clever"
+        },
+        {
+          "canonical": "Carbon",
+          "aliases": [
+            "C"
+          ],
+          "tier": "clever"
+        },
+        {
+          "canonical": "Helium",
+          "aliases": [
+            "He"
+          ],
+          "tier": "schooler"
+        },
+        {
+          "canonical": "Nitrogen",
+          "aliases": [
+            "N"
+          ],
+          "tier": "schooler"
+        },
+        {
+          "canonical": "Neon",
+          "aliases": [
+            "Ne"
+          ],
+          "tier": "rare"
+        },
+        {
+          "canonical": "Lithium",
+          "aliases": [
+            "Li"
+          ],
+          "tier": "rare"
+        },
+        {
+          "canonical": "Boron",
+          "aliases": [
+            "B"
+          ],
+          "tier": "deep"
+        },
+        {
+          "canonical": "Fluorine",
+          "aliases": [
+            "F"
+          ],
+          "tier": "deep"
+        },
+        {
+          "canonical": "Beryllium",
+          "aliases": [
+            "Be"
+          ],
+          "tier": "krillion"
+        }
+      ]
+    },
+    {
+      "id": "greek-first",
+      "text": "Name one of the first eight letters of the standard Greek alphabet (alpha through theta).",
+      "answers": [
+        {
+          "canonical": "Alpha",
+          "aliases": [
+            "α"
+          ],
+          "tier": "plankton"
+        },
+        {
+          "canonical": "Beta",
+          "aliases": [
+            "β"
+          ],
+          "tier": "clever"
+        },
+        {
+          "canonical": "Delta",
+          "aliases": [
+            "δ"
+          ],
+          "tier": "clever"
+        },
+        {
+          "canonical": "Gamma",
+          "aliases": [
+            "γ"
+          ],
+          "tier": "schooler"
+        },
+        {
+          "canonical": "Theta",
+          "aliases": [
+            "θ"
+          ],
+          "tier": "rare"
+        },
+        {
+          "canonical": "Epsilon",
+          "aliases": [
+            "ε"
+          ],
+          "tier": "deep"
+        },
+        {
+          "canonical": "Zeta",
+          "aliases": [
+            "ζ"
+          ],
+          "tier": "deep"
+        },
+        {
+          "canonical": "Eta",
+          "aliases": [
+            "η"
+          ],
+          "tier": "krillion"
+        }
+      ]
+    },
+    {
+      "id": "small-primes",
+      "text": "Give a prime number smaller than 20. Digits or English words count.",
+      "answers": [
+        {
+          "canonical": "2",
+          "aliases": [
+            "two"
+          ],
+          "tier": "plankton"
+        },
+        {
+          "canonical": "3",
+          "aliases": [
+            "three"
+          ],
+          "tier": "clever"
+        },
+        {
+          "canonical": "5",
+          "aliases": [
+            "five"
+          ],
+          "tier": "clever"
+        },
+        {
+          "canonical": "7",
+          "aliases": [
+            "seven"
+          ],
+          "tier": "schooler"
+        },
+        {
+          "canonical": "11",
+          "aliases": [
+            "eleven"
+          ],
+          "tier": "rare"
+        },
+        {
+          "canonical": "13",
+          "aliases": [
+            "thirteen"
+          ],
+          "tier": "deep"
+        },
+        {
+          "canonical": "17",
+          "aliases": [
+            "seventeen"
+          ],
+          "tier": "deep"
+        },
+        {
+          "canonical": "19",
+          "aliases": [
+            "nineteen"
+          ],
+          "tier": "krillion"
+        }
+      ]
+    }
+  ]
+}

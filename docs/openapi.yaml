@@ -1,0 +1,262 @@
+openapi: 3.1.0
+info:
+  title: Daily Dive
+  version: 0.1.0
+servers:
+  - url: /api
+security:
+  - session: []
+paths:
+  /health:
+    get:
+      operationId: health
+      security: []
+      responses:
+        '200':
+          description: Process is running
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok]
+                properties:
+                  ok: { type: boolean, const: true }
+  /auth/discord:
+    post:
+      operationId: discordLogin
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [code]
+              properties:
+                code: { type: string, minLength: 1, maxLength: 1024 }
+      responses:
+        '200': { $ref: '#/components/responses/Login' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '502': { $ref: '#/components/responses/Error' }
+        default: { $ref: '#/components/responses/Error' }
+  /auth/dev:
+    post:
+      operationId: developmentLogin
+      summary: Loopback development login with explicit opt-in
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 32 }
+      responses:
+        '200': { $ref: '#/components/responses/Login' }
+        default: { $ref: '#/components/responses/Error' }
+  /daily:
+    get:
+      operationId: getDaily
+      responses:
+        '200':
+          description: Today's dive in America/New_York
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [date, puzzleId, roundCount, roundSeconds, attempt, serverNow]
+                properties:
+                  date: { type: string, format: date }
+                  puzzleId: { type: string }
+                  roundCount: { type: integer, const: 7 }
+                  roundSeconds: { type: integer, const: 25 }
+                  attempt:
+                    oneOf:
+                      - { $ref: '#/components/schemas/Attempt' }
+                      - { type: 'null' }
+                  serverNow: { $ref: '#/components/schemas/Timestamp' }
+        '503': { $ref: '#/components/responses/Error' }
+        default: { $ref: '#/components/responses/Error' }
+  /attempts:
+    post:
+      operationId: createOrResumeAttempt
+      responses:
+        '200': { $ref: '#/components/responses/Attempt' }
+        '503': { $ref: '#/components/responses/Error' }
+        default: { $ref: '#/components/responses/Error' }
+  /attempts/{id}:
+    parameters:
+      - { $ref: '#/components/parameters/AttemptId' }
+    get:
+      operationId: getAttempt
+      responses:
+        '200': { $ref: '#/components/responses/Attempt' }
+        default: { $ref: '#/components/responses/Error' }
+  /attempts/{id}/rounds/next:
+    parameters:
+      - { $ref: '#/components/parameters/AttemptId' }
+    post:
+      operationId: beginRound
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [index]
+              properties:
+                index: { $ref: '#/components/schemas/Index' }
+      responses:
+        '200': { $ref: '#/components/responses/Attempt' }
+        '409': { $ref: '#/components/responses/Error' }
+        default: { $ref: '#/components/responses/Error' }
+  /attempts/{id}/rounds/{index}/answer:
+    parameters:
+      - { $ref: '#/components/parameters/AttemptId' }
+      - name: index
+        in: path
+        required: true
+        schema: { $ref: '#/components/schemas/Index' }
+    post:
+      operationId: submitAnswer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [answer]
+              properties:
+                answer:
+                  type: [string, 'null']
+                  maxLength: 200
+                  description: Null skips the round
+      responses:
+        '200': { $ref: '#/components/responses/Attempt' }
+        '409': { $ref: '#/components/responses/Error' }
+        default: { $ref: '#/components/responses/Error' }
+  /leaderboard/daily:
+    get:
+      operationId: getDailyLeaderboard
+      responses:
+        '200':
+          description: Completed dives for the current date
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [date, entries]
+                properties:
+                  date: { type: string, format: date }
+                  entries:
+                    type: array
+                    items:
+                      type: object
+                      required: [rank, name, score, depth, isMe]
+                      properties:
+                        rank: { type: integer, minimum: 1 }
+                        name: { type: string }
+                        score: { type: integer, minimum: 0, maximum: 700 }
+                        depth: { type: integer, minimum: 0, maximum: 7000 }
+                        isMe: { type: boolean }
+        '503': { $ref: '#/components/responses/Error' }
+        default: { $ref: '#/components/responses/Error' }
+components:
+  securitySchemes:
+    session:
+      type: http
+      scheme: bearer
+  parameters:
+    AttemptId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+  responses:
+    Error:
+      description: Request failed
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error]
+            properties:
+              error:
+                type: object
+                required: [code, message]
+                properties:
+                  code:
+                    type: string
+                    enum: [INVALID_REQUEST, UNAUTHORIZED, FORBIDDEN, NOT_FOUND, ATTEMPT_NOT_FOUND, METHOD_NOT_ALLOWED, ROUND_CONFLICT, INTERNAL_ERROR, DISCORD_UNAVAILABLE, DAILY_UNAVAILABLE]
+                  message: { type: string }
+    Login:
+      description: App session and optional Discord SDK token
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [sessionToken, accessToken, user]
+            properties:
+              sessionToken: { type: string }
+              accessToken: { type: [string, 'null'] }
+              user:
+                type: object
+                required: [id, name]
+                properties:
+                  id: { type: string, format: uuid }
+                  name: { type: string }
+    Attempt:
+      description: Current state after applying any expired deadlines
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Attempt' }
+  schemas:
+    Timestamp:
+      type: integer
+      format: int64
+      description: Unix milliseconds
+    Index:
+      type: integer
+      minimum: 0
+      maximum: 6
+    Attempt:
+      type: object
+      required: [id, puzzleId, date, status, score, depth, round, results, serverNow]
+      properties:
+        id: { type: string, format: uuid }
+        puzzleId: { type: string }
+        date: { type: string, format: date }
+        status: { type: string, enum: [ready, active, completed] }
+        score: { type: integer, minimum: 0, maximum: 700 }
+        depth: { type: integer, minimum: 0, maximum: 7000 }
+        round:
+          type: [object, 'null']
+          required: [index, text, deadline]
+          properties:
+            index: { $ref: '#/components/schemas/Index' }
+            text: { type: string }
+            deadline: { $ref: '#/components/schemas/Timestamp' }
+        results:
+          type: array
+          maxItems: 7
+          items:
+            type: object
+            required: [index, text, answer, canonical, tier, points, outcome]
+            properties:
+              index: { $ref: '#/components/schemas/Index' }
+              text: { type: string }
+              answer: { type: [string, 'null'] }
+              canonical: { type: [string, 'null'] }
+              tier:
+                type: [string, 'null']
+                enum: [plankton, clever, schooler, rare, deep, krillion, null]
+              points: { type: integer, enum: [0, 10, 15, 30, 60, 85, 100] }
+              outcome: { type: string, enum: [matched, invalid, skipped, timeout] }
+        serverNow: { $ref: '#/components/schemas/Timestamp' }

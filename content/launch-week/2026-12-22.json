@@ -1,0 +1,448 @@
+{
+  "schemaVersion": 1,
+  "id": "launch-7",
+  "date": "2026-12-22",
+  "prompts": [
+    {
+      "id": "moonwalkers",
+      "text": "Name an Apollo astronaut who walked on the Moon. Full names or unambiguous surnames count.",
+      "answers": [
+        {
+          "canonical": "Neil Armstrong",
+          "aliases": [
+            "Armstrong"
+          ],
+          "tier": "plankton"
+        },
+        {
+          "canonical": "Buzz Aldrin",
+          "aliases": [
+            "Aldrin",
+            "Edwin Aldrin",
+            "Edwin Buzz Aldrin"
+          ],
+          "tier": "plankton"
+        },
+        {
+          "canonical": "Alan Shepard",
+          "aliases": [
+            "Shepard"
+          ],
+          "tier": "clever"
+        },
+        {
+          "canonical": "Pete Conrad",
+          "aliases": [
+            "Conrad",
+            "Charles Conrad"
+          ],
+          "tier": "clever"
+        },
+        {
+          "canonical": "Alan Bean",
+          "aliases": [
+            "Bean"
+          ],
+          "tier": "schooler"
+        },
+        {
+          "canonical": "Edgar Mitchell",
+          "aliases": [
+            "Mitchell",
+            "Ed Mitchell"
+          ],
+          "tier": "schooler"
+        },
+        {
+          "canonical": "David Scott",
+          "aliases": [
+            "Scott",
+            "Dave Scott"
+          ],
+          "tier": "rare"
+        },
+        {
+          "canonical": "James Irwin",
+          "aliases": [
+            "Irwin",
+            "Jim Irwin"
+          ],
+          "tier": "rare"
+        },
+        {
+          "canonical": "John Young",
+          "aliases": [
+            "Young"
+          ],
+          "tier": "deep"
+        },
+        {
+          "canonical": "Charles Duke",
+          "aliases": [
+            "Duke",
+            "Charlie Duke"
+          ],
+          "tier": "deep"
+        },
+        {
+          "canonical": "Eugene Cernan",
+          "aliases": [
+            "Cernan",
+            "Gene Cernan"
+          ],
+          "tier": "krillion"
+        },
+        {
+          "canonical": "Harrison Schmitt",
+          "aliases": [
+            "Schmitt",
+            "Jack Schmitt"
+          ],
+          "tier": "krillion"
+        }
+      ]
+    },
+    {
+      "id": "rainbow",
+      "text": "Name one of the seven conventional rainbow colours in ROYGBIV.",
+      "answers": [
+        {
+          "canonical": "Red",
+          "aliases": [],
+          "tier": "plankton"
+        },
+        {
+          "canonical": "Blue",
+          "aliases": [],
+          "tier": "clever"
+        },
+        {
+          "canonical": "Green",
+          "aliases": [],
+          "tier": "schooler"
+        },
+        {
+          "canonical": "Yellow",
+          "aliases": [],
+          "tier": "rare"
+        },
+        {
+          "canonical": "Orange",
+          "aliases": [],
+          "tier": "rare"
+        },
+        {
+          "canonical": "Violet",
+          "aliases": [],
+          "tier": "deep"
+        },
+        {
+          "canonical": "Indigo",
+          "aliases": [],
+          "tier": "krillion"
+        }
+      ]
+    },
+    {
+      "id": "seasons",
+      "text": "Name a season in the conventional four-season temperate calendar.",
+      "answers": [
+        {
+          "canonical": "Summer",
+          "aliases": [],
+          "tier": "plankton"
+        },
+        {
+          "canonical": "Winter",
+          "aliases": [],
+          "tier": "schooler"
+        },
+        {
+          "canonical": "Spring",
+          "aliases": [],
+          "tier": "rare"
+        },
+        {
+          "canonical": "Autumn",
+          "aliases": [
+            "fall"
+          ],
+          "tier": "krillion"
+        }
+      ]
+    },
+    {
+      "id": "new-england",
+      "text": "Name one of the six US states in New England. Names or postal abbreviations count.",
+      "answers": [
+        {
+          "canonical": "Massachusetts",
+          "aliases": [
+            "MA"
+          ],
+          "tier": "plankton"
+        },
+        {
+          "canonical": "Maine",
+          "aliases": [
+            "ME"
+          ],
+          "tier": "clever"
+        },
+        {
+          "canonical": "Vermont",
+          "aliases": [
+            "VT"
+          ],
+          "tier": "schooler"
+        },
+        {
+          "canonical": "Connecticut",
+          "aliases": [
+            "CT"
+          ],
+          "tier": "rare"
+        },
+        {
+          "canonical": "New Hampshire",
+          "aliases": [
+            "NH"
+          ],
+          "tier": "deep"
+        },
+        {
+          "canonical": "Rhode Island",
+          "aliases": [
+            "RI"
+          ],
+          "tier": "krillion"
+        }
+      ]
+    },
+    {
+      "id": "single-symbols",
+      "text": "Name an element whose chemical symbol is a single letter. Names or symbols count.",
+      "answers": [
+        {
+          "canonical": "Oxygen",
+          "aliases": [
+            "O"
+          ],
+          "tier": "plankton"
+        },
+        {
+          "canonical": "Hydrogen",
+          "aliases": [
+            "H"
+          ],
+          "tier": "plankton"
+        },
+        {
+          "canonical": "Carbon",
+          "aliases": [
+            "C"
+          ],
+          "tier": "clever"
+        },
+        {
+          "canonical": "Nitrogen",
+          "aliases": [
+            "N"
+          ],
+          "tier": "clever"
+        },
+        {
+          "canonical": "Sulfur",
+          "aliases": [
+            "sulphur",
+            "S"
+          ],
+          "tier": "schooler"
+        },
+        {
+          "canonical": "Potassium",
+          "aliases": [
+            "K"
+          ],
+          "tier": "schooler"
+        },
+        {
+          "canonical": "Phosphorus",
+          "aliases": [
+            "P"
+          ],
+          "tier": "schooler"
+        },
+        {
+          "canonical": "Boron",
+          "aliases": [
+            "B"
+          ],
+          "tier": "rare"
+        },
+        {
+          "canonical": "Fluorine",
+          "aliases": [
+            "F"
+          ],
+          "tier": "rare"
+        },
+        {
+          "canonical": "Iodine",
+          "aliases": [
+            "I"
+          ],
+          "tier": "rare"
+        },
+        {
+          "canonical": "Uranium",
+          "aliases": [
+            "U"
+          ],
+          "tier": "deep"
+        },
+        {
+          "canonical": "Tungsten",
+          "aliases": [
+            "wolfram",
+            "W"
+          ],
+          "tier": "deep"
+        },
+        {
+          "canonical": "Vanadium",
+          "aliases": [
+            "V"
+          ],
+          "tier": "krillion"
+        },
+        {
+          "canonical": "Yttrium",
+          "aliases": [
+            "Y"
+          ],
+          "tier": "krillion"
+        }
+      ]
+    },
+    {
+      "id": "greek-middle",
+      "text": "Name one of letters 9 through 16 of the standard Greek alphabet (iota through pi).",
+      "answers": [
+        {
+          "canonical": "Pi",
+          "aliases": [
+            "π"
+          ],
+          "tier": "plankton"
+        },
+        {
+          "canonical": "Mu",
+          "aliases": [
+            "μ"
+          ],
+          "tier": "clever"
+        },
+        {
+          "canonical": "Lambda",
+          "aliases": [
+            "λ",
+            "lamda"
+          ],
+          "tier": "clever"
+        },
+        {
+          "canonical": "Kappa",
+          "aliases": [
+            "κ"
+          ],
+          "tier": "schooler"
+        },
+        {
+          "canonical": "Iota",
+          "aliases": [
+            "ι"
+          ],
+          "tier": "rare"
+        },
+        {
+          "canonical": "Nu",
+          "aliases": [
+            "ν"
+          ],
+          "tier": "deep"
+        },
+        {
+          "canonical": "Xi",
+          "aliases": [
+            "ξ"
+          ],
+          "tier": "deep"
+        },
+        {
+          "canonical": "Omicron",
+          "aliases": [
+            "ο"
+          ],
+          "tier": "krillion"
+        }
+      ]
+    },
+    {
+      "id": "cube-numbers",
+      "text": "Give a positive perfect cube no greater than 1000. Use digits.",
+      "answers": [
+        {
+          "canonical": "1",
+          "aliases": [],
+          "tier": "plankton"
+        },
+        {
+          "canonical": "8",
+          "aliases": [],
+          "tier": "clever"
+        },
+        {
+          "canonical": "27",
+          "aliases": [],
+          "tier": "clever"
+        },
+        {
+          "canonical": "64",
+          "aliases": [],
+          "tier": "schooler"
+        },
+        {
+          "canonical": "125",
+          "aliases": [],
+          "tier": "schooler"
+        },
+        {
+          "canonical": "1000",
+          "aliases": [],
+          "tier": "rare"
+        },
+        {
+          "canonical": "216",
+          "aliases": [],
+          "tier": "rare"
+        },
+        {
+          "canonical": "343",
+          "aliases": [],
+          "tier": "deep"
+        },
+        {
+          "canonical": "512",
+          "aliases": [],
+          "tier": "deep"
+        },
+        {
+          "canonical": "729",
+          "aliases": [],
+          "tier": "krillion"
+        }
+      ]
+    }
+  ]
+}

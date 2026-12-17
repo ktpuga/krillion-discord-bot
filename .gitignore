@@ -1,0 +1,11 @@
+/target/
+**/node_modules/
+**/dist/
+/.env
+/data/
+/output/
+/.playwright-cli/
+*.db
+*.db-shm
+*.db-wal
+/content/scheduled/

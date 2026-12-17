@@ -1,0 +1,15 @@
+**
+!Cargo.toml
+!Cargo.lock
+!crates/
+!crates/**
+!apps/
+!apps/activity/
+!apps/activity/package*.json
+!apps/activity/index.html
+!apps/activity/tsconfig*.json
+!apps/activity/vite.config.*
+!apps/activity/src/
+!apps/activity/src/**
+!apps/activity/public/
+!apps/activity/public/**

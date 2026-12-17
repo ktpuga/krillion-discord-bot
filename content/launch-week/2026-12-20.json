@@ -1,0 +1,341 @@
+{
+  "schemaVersion": 1,
+  "id": "launch-5",
+  "date": "2026-12-20",
+  "prompts": [
+    {
+      "id": "galilean-moons",
+      "text": "Name one of the four Galilean moons of Jupiter.",
+      "answers": [
+        {
+          "canonical": "Europa",
+          "aliases": [],
+          "tier": "plankton"
+        },
+        {
+          "canonical": "Io",
+          "aliases": [],
+          "tier": "schooler"
+        },
+        {
+          "canonical": "Ganymede",
+          "aliases": [],
+          "tier": "rare"
+        },
+        {
+          "canonical": "Callisto",
+          "aliases": [],
+          "tier": "krillion"
+        }
+      ]
+    },
+    {
+      "id": "dice-faces",
+      "text": "Give a number on a standard six-sided die. Digits or English words count.",
+      "answers": [
+        {
+          "canonical": "6",
+          "aliases": [
+            "six"
+          ],
+          "tier": "plankton"
+        },
+        {
+          "canonical": "1",
+          "aliases": [
+            "one"
+          ],
+          "tier": "clever"
+        },
+        {
+          "canonical": "3",
+          "aliases": [
+            "three"
+          ],
+          "tier": "schooler"
+        },
+        {
+          "canonical": "2",
+          "aliases": [
+            "two"
+          ],
+          "tier": "rare"
+        },
+        {
+          "canonical": "4",
+          "aliases": [
+            "four"
+          ],
+          "tier": "deep"
+        },
+        {
+          "canonical": "5",
+          "aliases": [
+            "five"
+          ],
+          "tier": "krillion"
+        }
+      ]
+    },
+    {
+      "id": "second-half-months",
+      "text": "Name a month in the second half of the Gregorian year (July through December).",
+      "answers": [
+        {
+          "canonical": "December",
+          "aliases": [
+            "dec"
+          ],
+          "tier": "plankton"
+        },
+        {
+          "canonical": "July",
+          "aliases": [
+            "jul"
+          ],
+          "tier": "clever"
+        },
+        {
+          "canonical": "October",
+          "aliases": [
+            "oct"
+          ],
+          "tier": "schooler"
+        },
+        {
+          "canonical": "August",
+          "aliases": [
+            "aug"
+          ],
+          "tier": "rare"
+        },
+        {
+          "canonical": "September",
+          "aliases": [
+            "sep",
+            "sept"
+          ],
+          "tier": "deep"
+        },
+        {
+          "canonical": "November",
+          "aliases": [
+            "nov"
+          ],
+          "tier": "krillion"
+        }
+      ]
+    },
+    {
+      "id": "uk-countries",
+      "text": "Name one of the four constituent countries of the United Kingdom.",
+      "answers": [
+        {
+          "canonical": "England",
+          "aliases": [],
+          "tier": "plankton"
+        },
+        {
+          "canonical": "Scotland",
+          "aliases": [],
+          "tier": "schooler"
+        },
+        {
+          "canonical": "Wales",
+          "aliases": [],
+          "tier": "rare"
+        },
+        {
+          "canonical": "Northern Ireland",
+          "aliases": [
+            "NI"
+          ],
+          "tier": "krillion"
+        }
+      ]
+    },
+    {
+      "id": "elements-eleven-twenty",
+      "text": "Name an element with atomic number 11 through 20. Names or symbols count.",
+      "answers": [
+        {
+          "canonical": "Calcium",
+          "aliases": [
+            "Ca"
+          ],
+          "tier": "plankton"
+        },
+        {
+          "canonical": "Sodium",
+          "aliases": [
+            "Na"
+          ],
+          "tier": "clever"
+        },
+        {
+          "canonical": "Aluminium",
+          "aliases": [
+            "aluminum",
+            "Al"
+          ],
+          "tier": "clever"
+        },
+        {
+          "canonical": "Chlorine",
+          "aliases": [
+            "Cl"
+          ],
+          "tier": "schooler"
+        },
+        {
+          "canonical": "Potassium",
+          "aliases": [
+            "K"
+          ],
+          "tier": "schooler"
+        },
+        {
+          "canonical": "Silicon",
+          "aliases": [
+            "Si"
+          ],
+          "tier": "rare"
+        },
+        {
+          "canonical": "Magnesium",
+          "aliases": [
+            "Mg"
+          ],
+          "tier": "rare"
+        },
+        {
+          "canonical": "Sulfur",
+          "aliases": [
+            "sulphur",
+            "S"
+          ],
+          "tier": "deep"
+        },
+        {
+          "canonical": "Phosphorus",
+          "aliases": [
+            "P"
+          ],
+          "tier": "deep"
+        },
+        {
+          "canonical": "Argon",
+          "aliases": [
+            "Ar"
+          ],
+          "tier": "krillion"
+        }
+      ]
+    },
+    {
+      "id": "nato-later",
+      "text": "Give the NATO phonetic code word for any letter from O through U.",
+      "answers": [
+        {
+          "canonical": "Oscar",
+          "aliases": [],
+          "tier": "plankton"
+        },
+        {
+          "canonical": "Papa",
+          "aliases": [],
+          "tier": "clever"
+        },
+        {
+          "canonical": "Quebec",
+          "aliases": [
+            "Québec"
+          ],
+          "tier": "schooler"
+        },
+        {
+          "canonical": "Romeo",
+          "aliases": [],
+          "tier": "rare"
+        },
+        {
+          "canonical": "Sierra",
+          "aliases": [],
+          "tier": "rare"
+        },
+        {
+          "canonical": "Tango",
+          "aliases": [],
+          "tier": "deep"
+        },
+        {
+          "canonical": "Uniform",
+          "aliases": [],
+          "tier": "krillion"
+        }
+      ]
+    },
+    {
+      "id": "medium-primes",
+      "text": "Give a prime number between 20 and 50. Digits or English words count.",
+      "answers": [
+        {
+          "canonical": "23",
+          "aliases": [
+            "twenty-three",
+            "twenty three"
+          ],
+          "tier": "plankton"
+        },
+        {
+          "canonical": "29",
+          "aliases": [
+            "twenty-nine",
+            "twenty nine"
+          ],
+          "tier": "clever"
+        },
+        {
+          "canonical": "31",
+          "aliases": [
+            "thirty-one",
+            "thirty one"
+          ],
+          "tier": "schooler"
+        },
+        {
+          "canonical": "37",
+          "aliases": [
+            "thirty-seven",
+            "thirty seven"
+          ],
+          "tier": "rare"
+        },
+        {
+          "canonical": "41",
+          "aliases": [
+            "forty-one",
+            "forty one"
+          ],
+          "tier": "rare"
+        },
+        {
+          "canonical": "43",
+          "aliases": [
+            "forty-three",
+            "forty three"
+          ],
+          "tier": "deep"
+        },
+        {
+          "canonical": "47",
+          "aliases": [
+            "forty-seven",
+            "forty seven"
+          ],
+          "tier": "krillion"
+        }
+      ]
+    }
+  ]
+}
