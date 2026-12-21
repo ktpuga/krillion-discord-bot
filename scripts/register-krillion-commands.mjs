@@ -8,6 +8,15 @@ const commands = [
   {
     name: "submit-score",
     description: "Submit your copied Krillion result to today's leaderboard",
+    options: [
+      {
+        type: 3,
+        name: "result",
+        description: "Paste the complete three-line Krillion result",
+        required: true,
+        max_length: 500,
+      },
+    ],
   },
   { name: "leaderboard", description: "Show today's player-reported scores" },
   { name: "history", description: "Show your recent submitted scores" },

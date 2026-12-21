@@ -1,4 +1,4 @@
-use krillion_domain::{Answer, Prompt, Puzzle, ROUND_COUNT, ROUND_MS, Tier};
+use krillion_domain::{Answer, Prompt, Puzzle, ROUND_COUNT, ROUND_MS, Tier, parse_shared_score};
 use tempfile::TempDir;
 
 use super::*;
@@ -48,6 +48,87 @@ async fn fixture() -> (TempDir, String, Storage) {
         .await
         .unwrap();
     (directory, database_url, storage)
+}
+
+#[tokio::test]
+async fn shared_scores_track_first_player_and_ignore_replayed_messages() {
+    let (_directory, _, storage) = fixture().await;
+    let score = parse_shared_score("Krillion #158 🦐\n195\n🫧🐟🐟⬛🫧🏮🐟").unwrap();
+    assert!(storage.claim_score_message("message-1").await.unwrap());
+    assert!(!storage.claim_score_message("message-1").await.unwrap());
+    assert!(
+        storage
+            .save_shared_score("guild", "a", "Alice", TODAY, &score, None, 1)
+            .await
+            .unwrap()
+    );
+    assert!(
+        !storage
+            .save_shared_score("guild", "b", "Bob", TODAY, &score, None, 2)
+            .await
+            .unwrap()
+    );
+    assert!(
+        !storage
+            .save_shared_score("guild", "a", "Alice", TODAY, &score, None, 3)
+            .await
+            .unwrap()
+    );
+    assert_eq!(
+        storage.shared_player_summary("guild", TODAY).await.unwrap(),
+        ("Alice".into(), 2)
+    );
+    assert_eq!(storage.shared_days("guild").await.unwrap(), vec![TODAY]);
+    storage
+        .record_score_channel("guild", TODAY, "channel-a")
+        .await
+        .unwrap();
+    storage
+        .record_score_channel("guild", TODAY, "channel-b")
+        .await
+        .unwrap();
+    assert_eq!(
+        storage
+            .claim_final_card("guild", TODAY)
+            .await
+            .unwrap()
+            .as_deref(),
+        Some("channel-a")
+    );
+    assert!(
+        storage
+            .claim_final_card("guild", TODAY)
+            .await
+            .unwrap()
+            .is_none()
+    );
+    storage
+        .finish_final_card("guild", TODAY, None)
+        .await
+        .unwrap();
+    assert_eq!(
+        storage
+            .claim_final_card("guild", TODAY)
+            .await
+            .unwrap()
+            .as_deref(),
+        Some("channel-a")
+    );
+    storage
+        .finish_final_card("guild", TODAY, Some(4))
+        .await
+        .unwrap();
+    assert!(
+        storage
+            .claim_final_card("guild", TODAY)
+            .await
+            .unwrap()
+            .is_none()
+    );
+    let cards = storage.score_cards("guild", TODAY).await.unwrap();
+    assert_eq!(cards.len(), 2);
+    assert_eq!(cards[0].tiers.len(), 7);
+    assert_eq!(cards[0].symbols, score.symbols);
 }
 
 #[tokio::test]

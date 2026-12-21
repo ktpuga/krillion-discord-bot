@@ -13,7 +13,8 @@ pub const MAX_ANSWER_CHARS: usize = 200;
 pub struct SharedScore {
     pub puzzle_number: u32,
     pub score: u16,
-    pub tiers: Vec<Tier>,
+    pub tiers: Vec<Option<Tier>>,
+    pub symbols: Vec<String>,
 }
 
 /// Parse the plain-text Krillion share format and reject totals inconsistent
@@ -24,67 +25,91 @@ pub fn parse_shared_score(input: &str) -> Result<SharedScore, String> {
         .map(str::trim)
         .filter(|line| !line.is_empty())
         .collect();
-    if lines.len() != 3 {
+    if lines.len() < 3 {
         return Err("Paste the complete three-line Krillion result.".into());
     }
     let header = lines[0]
         .strip_prefix("Krillion #")
         .ok_or("Result must start with `Krillion #number`.")?;
-    let number_text = header
-        .split_whitespace()
-        .next()
-        .ok_or("Missing dive number.")?;
+    let number_text = &header[..header.bytes().take_while(u8::is_ascii_digit).count()];
+    if number_text.is_empty() {
+        return Err("Missing dive number.".into());
+    }
     let puzzle_number: u32 = number_text.parse().map_err(|_| "Invalid dive number.")?;
     if puzzle_number == 0 {
         return Err("Invalid dive number.".into());
     }
-    if !lines[0].contains(":shrimp:") {
+    let marker = header[number_text.len()..].trim();
+    if !marker.is_empty() && marker != ":shrimp:" && marker != "🦐" {
         return Err("Krillion result header is missing its shrimp marker.".into());
     }
     let score_text = lines[1];
+    if !score_text.bytes().all(|byte| byte.is_ascii_digit()) {
+        return Err("Invalid score line.".into());
+    }
     let score: u16 = score_text.parse().map_err(|_| "Invalid score line.")?;
     if score > 700 {
         return Err("Krillion scores must be between 0 and 700.".into());
     }
     let row = lines[2];
-    let names = [
-        ":bubble:",
-        ":clown:",
-        ":fish:",
-        ":squid:",
-        ":izakaya_lantern:",
-        ":star:",
+    let symbols = [
+        (":izakaya_lantern:", Some(Tier::Deep)),
+        (":black_medium_square:", None),
+        (":black_large_square:", None),
+        (":bubbles:", Some(Tier::Plankton)),
+        (":clown:", Some(Tier::Clever)),
+        (":hook:", Some(Tier::Clever)),
+        (":fish:", Some(Tier::Schooler)),
+        (":squid:", Some(Tier::Rare)),
+        (":star2:", Some(Tier::Krillion)),
+        ("⬛️", None),
+        ("⬛", None),
+        ("🫧", Some(Tier::Plankton)),
+        ("🤡", Some(Tier::Clever)),
+        ("🪝", Some(Tier::Clever)),
+        ("🐟", Some(Tier::Schooler)),
+        ("🦑", Some(Tier::Rare)),
+        ("🏮", Some(Tier::Deep)),
+        ("🌟", Some(Tier::Krillion)),
     ];
-    let tiers = [
-        Tier::Plankton,
-        Tier::Clever,
-        Tier::Schooler,
-        Tier::Rare,
-        Tier::Deep,
-        Tier::Krillion,
-    ];
-    let points = [10_u16, 15, 30, 60, 85, 100];
     let mut parsed = Vec::new();
+    let mut parsed_symbols = Vec::new();
     let mut remaining = row;
-    while !remaining.is_empty() {
-        let Some((i, name)) = names
+    while !remaining.trim_start().is_empty() {
+        remaining = remaining.trim_start();
+        if let Some((name, tier)) = symbols
             .iter()
-            .enumerate()
-            .find(|(_, name)| remaining.starts_with(**name))
-        else {
-            return Err("Unrecognized rarity emoji in result row.".into());
-        };
-        parsed.push(tiers[i]);
-        remaining = &remaining[name.len()..];
+            .find(|(name, _)| remaining.starts_with(*name))
+        {
+            parsed.push(*tier);
+            let glyph = match *name {
+                ":black_medium_square:" | ":black_large_square:" => "⬛",
+                ":bubbles:" => "🫧",
+                ":clown:" => "🤡",
+                ":hook:" => "🪝",
+                ":fish:" => "🐟",
+                ":squid:" => "🦑",
+                ":izakaya_lantern:" => "🏮",
+                ":star2:" => "🌟",
+                other => other,
+            };
+            parsed_symbols.push(glyph.to_owned());
+            remaining = &remaining[name.len()..];
+        } else if remaining.starts_with(':') {
+            let Some(end) = remaining[1..].find(':') else {
+                return Err("Unrecognized rarity emoji in result row.".into());
+            };
+            remaining = &remaining[end + 2..];
+        } else {
+            // Other reactions and commentary are not Krillion result symbols.
+            remaining = &remaining[remaining.chars().next().unwrap().len_utf8()..];
+        }
     }
     if parsed.len() != 7 {
         return Err("The result must contain exactly seven rarity emojis.".into());
     }
-    let expected: u16 = parsed
-        .iter()
-        .map(|tier| points[tiers.iter().position(|t| t == tier).unwrap()])
-        .sum();
-    if expected != score {
+    let expected: u32 = parsed.iter().flatten().map(Tier::points).sum();
+    if expected != u32::from(score) {
         return Err(format!(
             "Emoji row adds up to {expected}, but the score says {score}."
         ));
@@ -93,6 +118,7 @@ pub fn parse_shared_score(input: &str) -> Result<SharedScore, String> {
         puzzle_number,
         score,
         tiers: parsed,
+        symbols: parsed_symbols,
     })
 }
 
@@ -259,6 +285,53 @@ mod tests {
         assert_eq!(parsed.tiers.len(), 7);
         assert!(parse_shared_score("Krillion #155 :shrimp:\n400\n:squid::squid::izakaya_lantern::squid::fish::squid::squid:").is_err());
         assert!(parse_shared_score("Krillion #155 :shrimp:\n415\n:squid::squid:").is_err());
+    }
+
+    #[test]
+    fn parses_rendered_emoji_and_zero_point_square() {
+        let parsed = parse_shared_score("Krillion #158 🦐\n195\n🫧🐟🐟⬛🫧🏮🐟").unwrap();
+        assert_eq!(parsed.puzzle_number, 158);
+        assert_eq!(parsed.score, 195);
+        assert_eq!(parsed.tiers.len(), 7);
+        assert_eq!(parsed.tiers[3], None);
+        assert!(parse_shared_score("Krillion #158 🦐\n196\n🫧🐟🐟⬛🫧🏮🐟").is_err());
+        assert!(parse_shared_score("Krillion #158 🦐\r\n195\r\n🫧 🐟 🐟 ⬛ 🫧 🏮 🐟").is_ok());
+        assert!(parse_shared_score("Krillion #158 missing 🦐\n195\n🫧🐟🐟⬛🫧🏮🐟").is_err());
+        assert!(parse_shared_score("Krillion #158 🦐\n+195\n🫧🐟🐟⬛🫧🏮🐟").is_err());
+    }
+
+    #[test]
+    fn parses_historical_discord_share_variants() {
+        assert!(
+            parse_shared_score(
+                "Krillion #154 :shrimp:\n260\n:squid::bubbles::squid::fish::bubbles::fish::squid:"
+            )
+            .is_ok()
+        );
+        assert!(parse_shared_score("Krillion #154 :shrimp:\n425\n:squid::star2::squid::fish::izakaya_lantern::fish::squid:").is_ok());
+        assert!(
+            parse_shared_score(
+                "Krillion #155\n330\n:fish::squid::squid::fish::squid::squid::fish:"
+            )
+            .is_ok()
+        );
+        assert!(parse_shared_score("Krillion #158:shrimp:\n450\n:fish: :squid::fish::izakaya_lantern: :star2::izakaya_lantern: :squid:").is_ok());
+        assert!(parse_shared_score("Krillion #158 :shrimp:\n455\n:izakaya_lantern::izakaya_lantern::fish::izakaya_lantern::black_medium_square::izakaya_lantern::izakaya_lantern:").is_ok());
+        assert!(parse_shared_score("Krillion #158 :shrimp:\n465\n:izakaya_lantern::izakaya_lantern::fish::izakaya_lantern::black_medium_square::izakaya_lantern::izakaya_lantern:").is_err());
+        assert!(parse_shared_score("Krillion #155 :shrimp:\n305\n:fish::fish::squid::verma: :fish::izakaya_lantern::squid::bubbles:").is_ok());
+        assert!(parse_shared_score("Krillion #154 :shrimp:\n260\n:squid::bubbles::squid::fish::bubbles::fish::squid: fawk fawk fawk").is_ok());
+        assert!(parse_shared_score("Krillion #154 :shrimp:\n15\n🪝⬛⬛⬛⬛⬛⬛").is_ok());
+        assert!(parse_shared_score("Krillion #154 :shrimp:\n100\n🌟⬛⬛⬛⬛⬛⬛").is_ok());
+    }
+
+    #[test]
+    fn preserves_mapped_emoji_variants_and_ignores_unmapped_symbols() {
+        let parsed = parse_shared_score(
+            "Krillion #158 :shrimp:\n25\n:hook::bubbles::black_medium_square::black_large_square:⬛⬛⬛ :verma:",
+        )
+        .unwrap();
+        assert_eq!(parsed.symbols, ["🪝", "🫧", "⬛", "⬛", "⬛", "⬛", "⬛"]);
+        assert_eq!(parsed.score, 25);
     }
 
     #[test]

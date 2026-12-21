@@ -5,6 +5,7 @@ mod shared_scores;
 mod tests;
 
 pub use models::*;
+pub use shared_scores::ScoreCardEntry;
 pub use shared_scores::SharedScoreEntry;
 
 use std::{str::FromStr, time::Duration};

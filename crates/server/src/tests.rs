@@ -63,6 +63,7 @@ async fn authenticated_attempt_and_private_answers() {
         discord_public_key: String::new(),
         activity_url: String::new(),
         discord_guild_id: String::new(),
+        discord_bot_token: String::new(),
     };
     let router = router(app);
     call(&router, "", "/api/nothing", None, 404).await;
@@ -185,6 +186,7 @@ async fn discord_login_checks_configured_guild_before_issuing_session() {
             discord_public_key: String::new(),
             activity_url: String::new(),
             discord_guild_id: String::new(),
+            discord_bot_token: String::new(),
         };
         let router = router(app);
         call(

@@ -1,6 +1,8 @@
 mod auth;
 mod bot;
+mod cards;
 mod error;
+mod gateway;
 #[cfg(test)]
 mod tests;
 
@@ -34,6 +36,7 @@ struct App {
     discord_public_key: String,
     activity_url: String,
     discord_guild_id: String,
+    discord_bot_token: String,
 }
 
 #[tokio::main]
@@ -55,20 +58,24 @@ async fn main() -> anyhow::Result<()> {
     let discord_public_key = env::var("DISCORD_PUBLIC_KEY").unwrap_or_default();
     let activity_url = env::var("KRILLION_ACTIVITY_URL").unwrap_or_default();
     let discord_guild_id = env::var("DISCORD_GUILD_ID").unwrap_or_default();
-    axum::serve(
-        listener,
-        router(App {
-            storage,
-            auth,
-            discord_public_key,
-            activity_url,
-            discord_guild_id,
-        }),
-    )
-    .with_graceful_shutdown(async {
-        let _ = tokio::signal::ctrl_c().await;
-    })
-    .await?;
+    let discord_bot_token = env::var("DISCORD_BOT_TOKEN").unwrap_or_default();
+    let app = App {
+        storage,
+        auth,
+        discord_public_key,
+        activity_url,
+        discord_guild_id,
+        discord_bot_token,
+    };
+    if !app.discord_bot_token.is_empty() {
+        tokio::spawn(gateway::run(app.clone()));
+        tokio::spawn(cards::run_daily(app.clone()));
+    }
+    axum::serve(listener, router(app))
+        .with_graceful_shutdown(async {
+            let _ = tokio::signal::ctrl_c().await;
+        })
+        .await?;
     Ok(())
 }
 
