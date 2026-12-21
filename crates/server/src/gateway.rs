@@ -1,5 +1,6 @@
 use std::time::Duration;
 
+use anyhow::Context;
 use futures_util::{SinkExt, StreamExt};
 use serde_json::{Value, json};
 use tokio_tungstenite::{connect_async, tungstenite::Message};
@@ -7,6 +8,18 @@ use tokio_tungstenite::{connect_async, tungstenite::Message};
 use super::{App, bot, cards};
 
 const INTENTS: u32 = (1 << 9) | (1 << 15); // GUILD_MESSAGES | MESSAGE_CONTENT
+
+fn websocket_url(base: &str) -> anyhow::Result<String> {
+    let mut url = reqwest::Url::parse(base)?;
+    if url.scheme() != "wss" {
+        anyhow::bail!("Discord returned an invalid Gateway URL scheme");
+    }
+    if url.path().is_empty() {
+        url.set_path("/");
+    }
+    url.set_query(Some("v=10&encoding=json"));
+    Ok(url.to_string())
+}
 
 pub(super) async fn run(app: App) {
     let http = reqwest::Client::new();
@@ -43,8 +56,10 @@ async fn connect(
             .get("https://discord.com/api/v10/gateway/bot")
             .header("Authorization", format!("Bot {}", app.discord_bot_token))
             .send()
-            .await?
-            .error_for_status()?
+            .await
+            .context("requesting Discord Gateway URL")?
+            .error_for_status()
+            .context("requesting Discord Gateway URL")?
             .json()
             .await?;
         gateway["url"]
@@ -52,7 +67,9 @@ async fn connect(
             .ok_or_else(|| anyhow::anyhow!("missing Gateway URL"))?
             .to_owned()
     };
-    let (mut socket, _) = connect_async(format!("{url}?v=10&encoding=json")).await?;
+    let (mut socket, _) = connect_async(websocket_url(&url)?)
+        .await
+        .context("opening Discord Gateway WebSocket")?;
     let hello = socket
         .next()
         .await
@@ -203,5 +220,31 @@ async fn handle_message(app: &App, http: &reqwest::Client, message: &Value) {
     };
     if let Err(error) = result {
         eprintln!("Discord score reply failed: {error}");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::websocket_url;
+    use tokio_tungstenite::tungstenite::client::IntoClientRequest;
+
+    #[test]
+    fn gateway_url_has_root_path_and_one_query_string() {
+        let expected = "wss://gateway.discord.gg/?v=10&encoding=json";
+        assert_eq!(websocket_url("wss://gateway.discord.gg").unwrap(), expected);
+        assert_eq!(
+            websocket_url("wss://gateway.discord.gg/").unwrap(),
+            expected
+        );
+        assert_eq!(
+            websocket_url("wss://gateway.discord.gg/?v=9&encoding=etf").unwrap(),
+            expected
+        );
+        let request = expected.into_client_request().unwrap();
+        assert_eq!(
+            request.uri().path_and_query().unwrap().as_str(),
+            "/?v=10&encoding=json"
+        );
+        assert!(websocket_url("https://gateway.discord.gg").is_err());
     }
 }

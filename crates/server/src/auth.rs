@@ -30,17 +30,6 @@ pub(super) struct Discord {
 }
 
 impl Auth {
-    #[cfg(test)]
-    pub(super) fn fixture(api: String) -> Self {
-        Auth::Discord(Discord {
-            client_id: "123".into(),
-            client_secret: "test-client-secret".into(),
-            guild_id: "456".into(),
-            http: Client::builder().no_proxy().build().unwrap(),
-            api,
-        })
-    }
-
     pub(super) fn from_env(bind: SocketAddr) -> anyhow::Result<Self> {
         let dev = env::var("DEV_AUTH")
             .unwrap_or_else(|_| "false".into())

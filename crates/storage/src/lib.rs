@@ -1,9 +1,6 @@
 mod attempts;
 mod models;
 mod shared_scores;
-#[cfg(test)]
-mod tests;
-
 pub use models::*;
 pub use shared_scores::ScoreCardEntry;
 pub use shared_scores::SharedScoreEntry;

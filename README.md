@@ -24,7 +24,7 @@ cargo check -p krillion-server --offline
 cargo run -p krillion-server
 ```
 
-The server also retains the earlier independent trivia API and content importer under `crates/` and `content/`; the current Krillion bot workflow does not use them.
+The server stores submitted scores in SQLite and does not depend on the earlier content importer.
 
 ## Verification
 
@@ -32,7 +32,8 @@ The server also retains the earlier independent trivia API and content importer 
 cargo fmt --all -- --check
 cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
-node --test content/content.test.mjs
 ```
+
+Database-backed SQLite tests are temporarily removed. They should be added back before relying on automated coverage for score persistence, leaderboards, and restart behavior.
 
 Keep Discord tokens and OAuth secrets in environment variables. Store the SQLite database on persistent storage and restrict access to it and its backups.

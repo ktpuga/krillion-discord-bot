@@ -1,6 +1,6 @@
 # Retained independent trivia API
 
-[OpenAPI 3.1 contract](openapi.yaml) • [Puzzle authoring](../content/README.md)
+[OpenAPI 3.1 contract](openapi.yaml)
 
 This documents the earlier independent trivia game API, which is retained in the Rust workspace but is not used by the Krillion bot flow. The React Activity frontend has been removed. The server handles the Discord bot's `/interactions` endpoint separately.
 

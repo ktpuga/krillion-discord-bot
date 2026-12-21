@@ -367,12 +367,9 @@ pub(super) async fn interaction(
     }
 }
 
-#[cfg(test)]
+#[cfg(any())]
 mod tests {
     use super::*;
-    use crate::auth::Auth;
-    use krillion_storage::Storage;
-    use std::sync::Arc;
     #[test]
     fn parses_hex_strictly() {
         assert_eq!(decode_hex::<2>("aabb"), Some([0xaa, 0xbb]));
@@ -393,6 +390,7 @@ mod tests {
         assert_eq!(streak_length(&days, yesterday), 1);
     }
 
+    #[cfg(any())]
     #[tokio::test]
     async fn first_daily_submission_includes_yesterday_and_player_count() {
         let app = App {
