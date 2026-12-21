@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use anyhow::{Context, Result};
 use base64::{Engine as _, engine::general_purpose::STANDARD};
-use chrono::{Duration as Days, NaiveDate, Utc};
+use chrono::{DateTime, Duration as Days, NaiveDate, TimeZone, Utc};
 use chrono_tz::America::New_York;
 use krillion_domain::Tier;
 use krillion_storage::ScoreCardEntry;
@@ -12,7 +12,79 @@ use serde_json::json;
 use super::{App, bot};
 
 const WIDTH: u32 = 1100;
-const PER_PAGE: usize = 12;
+pub(super) const PER_PAGE: usize = 12;
+const WILLWEIRD_EMOJI: &str = "<:willweird:1557226294796619816>";
+
+fn midnight_after(date: NaiveDate) -> DateTime<Utc> {
+    New_York
+        .from_local_datetime(
+            &(date + Days::days(1))
+                .and_hms_opt(0, 0, 0)
+                .expect("valid midnight"),
+        )
+        .single()
+        .expect("midnight is unambiguous in New York")
+        .with_timezone(&Utc)
+}
+
+fn due_day(now: DateTime<Utc>) -> NaiveDate {
+    now.with_timezone(&New_York).date_naive() - Days::days(1)
+}
+
+fn next_cutoff(now: DateTime<Utc>) -> DateTime<Utc> {
+    let day = now.with_timezone(&New_York).date_naive();
+    midnight_after(day)
+}
+
+#[derive(Clone)]
+pub(super) struct PlayingUser {
+    pub id: String,
+    pub name: String,
+    pub avatar_hash: Option<String>,
+}
+
+pub(super) async fn playing_png(
+    client: &Client,
+    players: &[PlayingUser],
+    total: usize,
+    page: usize,
+    pages: usize,
+) -> Result<Vec<u8>> {
+    let height = 100 + players.len().div_ceil(3) as u32 * 520;
+    let mut svg = start_svg(height);
+    svg.push_str(&format!(r##"<text x="550" y="52" text-anchor="middle" font-size="28">KRILLION · PLAYING NOW · {total} PLAYERS · PAGE {page}/{pages}</text>"##));
+    let avatars = futures_util::future::join_all(
+        players
+            .iter()
+            .map(|player| avatar(client, &player.id, player.avatar_hash.as_deref())),
+    )
+    .await;
+    for (index, (player, avatar_uri)) in players.iter().zip(avatars).enumerate() {
+        let x = 50 + (index % 3) as u32 * 350;
+        let y = 78 + (index / 3) as u32 * 520;
+        let name = xml(&player.name.chars().take(20).collect::<String>());
+        svg.push_str(&format!(r##"<rect x="{x}" y="{y}" width="320" height="500" rx="24" fill="#171719" stroke="#414144"/><circle cx="{}" cy="{}" r="78" fill="#475569"/>"##, x + 160, y + 103));
+        if let Some(uri) = avatar_uri {
+            svg.push_str(&format!(r##"<clipPath id="playing-{index}"><circle cx="{}" cy="{}" r="78"/></clipPath><image href="{uri}" x="{}" y="{}" width="156" height="156" preserveAspectRatio="xMidYMid slice" clip-path="url(#playing-{index})"/>"##, x + 160, y + 103, x + 82, y + 25));
+        }
+        svg.push_str(&format!(
+            r##"<text x="{}" y="{}" text-anchor="middle" font-size="22">{name}</text>"##,
+            x + 160,
+            y + 220
+        ));
+        // Unfilled tiles: Discord presence supplies no result grid.
+        for row in 0..6 {
+            for col in 0..5 {
+                let tile_x = x + 40 + col * 49;
+                let tile_y = y + 242 + row * 39;
+                svg.push_str(&format!(r##"<rect x="{tile_x}" y="{tile_y}" width="39" height="32" fill="#222224" stroke="#4b4b4e"/>"##));
+            }
+        }
+        svg.push_str(&format!(r##"<text x="{}" y="{}" text-anchor="middle" font-size="16" class="muted">IN ACTIVITY</text>"##, x + 160, y + 488));
+    }
+    svg.push_str("</svg>");
+    png(&svg, height)
+}
 
 fn xml(value: &str) -> String {
     value
@@ -123,7 +195,7 @@ fn png(svg: &str, height: u32) -> Result<Vec<u8>> {
 }
 
 pub(super) async fn personal_png(client: &Client, entry: &ScoreCardEntry) -> Result<Vec<u8>> {
-    let mut svg = start_svg(365);
+    let mut svg = start_svg(320);
     svg.push_str(&format!(
         r##"<text x="50" y="64" font-size="28" font-weight="bold">KRILLION #{}</text>
 <text x="50" y="94" font-size="16" class="muted">DAILY RESULT</text>"##,
@@ -131,8 +203,8 @@ pub(super) async fn personal_png(client: &Client, entry: &ScoreCardEntry) -> Res
     ));
     let avatar = avatar(client, &entry.user_id, entry.avatar_hash.as_deref()).await;
     draw_card(&mut svg, entry, 390, 50, avatar.as_deref());
-    svg.push_str(r##"<text x="50" y="315" font-size="15" class="muted">Player-reported · not verified by Krillion</text></svg>"##);
-    png(&svg, 365)
+    svg.push_str("</svg>");
+    png(&svg, 320)
 }
 
 pub(super) async fn final_png(
@@ -149,13 +221,17 @@ pub(super) async fn final_png(
     let puzzle = rows.first().map_or(0, |row| row.puzzle_number);
     svg.push_str(&format!(r##"<text x="50" y="62" font-size="30" font-weight="bold">KRILLION #{puzzle} · FINAL RESULTS</text>
 <text x="50" y="97" font-size="17" class="muted">{} · GROUP STREAK: {} DAYS 🔥🔥🔥</text>
-<text x="50" y="129" font-size="17" class="muted">{} players played today · page {page}/{pages}</text>"##,
-        xml(day), streak, total_players));
-    for (index, row) in rows.iter().enumerate() {
+<text x="50" y="129" font-size="17" class="muted">{} players played on {} · page {page}/{pages}</text>"##,
+        xml(day), streak, total_players, xml(day)));
+    let avatars = futures_util::future::join_all(
+        rows.iter()
+            .map(|row| avatar(client, &row.user_id, row.avatar_hash.as_deref())),
+    )
+    .await;
+    for (index, (row, avatar_uri)) in rows.iter().zip(avatars).enumerate() {
         let x = 50 + (index % 3) as u32 * 350;
         let y = 162 + (index / 3) as u32 * 270;
-        let avatar = avatar(client, &row.user_id, row.avatar_hash.as_deref()).await;
-        draw_card(&mut svg, row, x, y, avatar.as_deref());
+        draw_card(&mut svg, row, x, y, avatar_uri.as_deref());
     }
     svg.push_str("</svg>");
     png(&svg, height)
@@ -169,7 +245,25 @@ pub(super) async fn post_png(
     bytes: Vec<u8>,
     reply_to: Option<&str>,
 ) -> Result<()> {
-    let mut payload = json!({"content":caption,"allowed_mentions":{"parse":[]}});
+    post_png_with_mentions(app, client, channel, caption, bytes, reply_to, &[]).await
+}
+
+#[allow(clippy::too_many_arguments)]
+async fn post_png_with_mentions(
+    app: &App,
+    client: &Client,
+    channel: &str,
+    caption: &str,
+    bytes: Vec<u8>,
+    reply_to: Option<&str>,
+    mention_ids: &[String],
+) -> Result<()> {
+    let allowed_mentions = if mention_ids.is_empty() {
+        json!({"parse":[]})
+    } else {
+        json!({"users":mention_ids})
+    };
+    let mut payload = json!({"content":caption,"allowed_mentions":allowed_mentions});
     if let Some(message_id) = reply_to {
         payload["message_reference"] = json!({"message_id":message_id,"channel_id":channel,"guild_id":app.discord_guild_id,"fail_if_not_exists":false});
     }
@@ -199,31 +293,55 @@ pub(super) async fn run_daily(app: App) {
     }
     let client = Client::new();
     loop {
-        if let Err(error) = post_yesterday(&app, &client).await {
+        let day = due_day(Utc::now()).to_string();
+        if let Err(error) = post_day(&app, &client, &day).await {
             eprintln!("daily score card failed: {error}");
         }
-        tokio::time::sleep(Duration::from_secs(60)).await;
+        let now = Utc::now();
+        let wait = (next_cutoff(now) - now)
+            .to_std()
+            .unwrap_or(Duration::from_secs(1))
+            .min(Duration::from_secs(60));
+        tokio::time::sleep(wait).await;
     }
 }
 
-async fn post_yesterday(app: &App, client: &Client) -> Result<()> {
-    let yesterday = (Utc::now().with_timezone(&New_York).date_naive() - Days::days(1)).to_string();
+async fn post_day(app: &App, client: &Client, day: &str) -> Result<()> {
     let Some(channel) = app
         .storage
-        .claim_final_card(&app.discord_guild_id, &yesterday)
+        .claim_final_card(&app.discord_guild_id, day)
         .await?
     else {
         return Ok(());
     };
-    let result = publish_day(app, client, &channel, &yesterday).await;
+    let result = publish_day(app, client, &channel, day).await;
     app.storage
         .finish_final_card(
             &app.discord_guild_id,
-            &yesterday,
+            day,
             result.as_ref().ok().map(|_| Utc::now().timestamp_millis()),
         )
         .await?;
     result
+}
+
+fn leaderboard_lines(rows: &[ScoreCardEntry], top_score: i64) -> String {
+    let mut lines = String::new();
+    let mut current_score = None;
+    for row in rows {
+        if current_score != Some(row.score) {
+            if current_score.is_some() {
+                lines.push('\n');
+            }
+            if row.score == top_score {
+                lines.push_str("👑 ");
+            }
+            lines.push_str(&format!("**{} pts:**", row.score));
+            current_score = Some(row.score);
+        }
+        lines.push_str(&format!(" <@{}>", row.user_id));
+    }
+    lines
 }
 
 async fn publish_day(app: &App, client: &Client, channel: &str, day: &str) -> Result<()> {
@@ -236,14 +354,22 @@ async fn publish_day(app: &App, client: &Client, channel: &str, day: &str) -> Re
     let pages = rows.len().div_ceil(PER_PAGE);
     for (index, chunk) in rows.chunks(PER_PAGE).enumerate() {
         let bytes = final_png(client, day, chunk, rows.len(), streak, index + 1, pages).await?;
-        let caption = format!(
-            "Krillion #{} final results for {day}: {} players played today. Group streak: {streak} days. Page {}/{}.",
+        let intro = if date == Utc::now().with_timezone(&New_York).date_naive() - Days::days(1) {
+            "Here are yesterday's results"
+        } else {
+            "Here are the results"
+        };
+        let streak_emojis = WILLWEIRD_EMOJI.repeat(3);
+        let mut caption = format!(
+            "Your group is on a {streak} day streak! {streak_emojis}\n{intro} for Krillion #{} ({day}):\n{}",
             rows[0].puzzle_number,
-            rows.len(),
-            index + 1,
-            pages
+            leaderboard_lines(chunk, rows[0].score),
         );
-        post_png(app, client, channel, &caption, bytes, None).await?;
+        if pages > 1 {
+            caption.push_str(&format!(" Page {}/{}.", index + 1, pages));
+        }
+        let mention_ids: Vec<String> = chunk.iter().map(|row| row.user_id.clone()).collect();
+        post_png_with_mentions(app, client, channel, &caption, bytes, None, &mention_ids).await?;
     }
     Ok(())
 }
@@ -251,6 +377,56 @@ async fn publish_day(app: &App, client: &Client, channel: &str, day: &str) -> Re
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn daily_recap_becomes_due_at_midnight_new_york_time() {
+        let winter_day = NaiveDate::from_ymd_opt(2026, 12, 20).unwrap();
+        let before_winter = Utc.with_ymd_and_hms(2026, 12, 21, 4, 59, 59).unwrap();
+        let at_winter = Utc.with_ymd_and_hms(2026, 12, 21, 5, 0, 0).unwrap();
+        assert_eq!(due_day(before_winter), winter_day - Days::days(1));
+        assert_eq!(next_cutoff(before_winter), at_winter);
+        assert_eq!(due_day(at_winter), winter_day);
+
+        let summer_day = NaiveDate::from_ymd_opt(2026, 6, 20).unwrap();
+        let at_summer = Utc.with_ymd_and_hms(2026, 6, 21, 4, 0, 0).unwrap();
+        assert_eq!(due_day(at_summer), summer_day);
+        assert_eq!(midnight_after(summer_day), at_summer);
+    }
+
+    #[test]
+    fn leaderboard_groups_ties_and_mentions_every_player() {
+        let row = |id: &str, score: i64| ScoreCardEntry {
+            rank: 1,
+            user_id: id.to_owned(),
+            username: id.to_owned(),
+            score,
+            puzzle_number: 158,
+            tiers: vec![],
+            symbols: vec![],
+            avatar_hash: None,
+        };
+        let rows = [row("1", 500), row("2", 450), row("3", 450)];
+        assert_eq!(
+            leaderboard_lines(&rows, 500),
+            "👑 **500 pts:** <@1>\n**450 pts:** <@2> <@3>"
+        );
+    }
+
+    #[tokio::test]
+    async fn presence_image_includes_more_than_three_players() {
+        let players = (0..4)
+            .map(|index| PlayingUser {
+                id: format!("invalid-{index}"),
+                name: format!("Player {index}"),
+                avatar_hash: None,
+            })
+            .collect::<Vec<_>>();
+        let bytes = playing_png(&Client::new(), &players, 4, 1, 1)
+            .await
+            .unwrap();
+        assert!(bytes.starts_with(b"\x89PNG\r\n\x1a\n"));
+        assert_eq!(u32::from_be_bytes(bytes[20..24].try_into().unwrap()), 1140);
+    }
 
     #[test]
     fn card_png_contains_real_pixels_and_symbols() {
@@ -275,11 +451,11 @@ mod tests {
                 .collect(),
             avatar_hash: None,
         };
-        let mut svg = start_svg(365);
+        let mut svg = start_svg(320);
         draw_card(&mut svg, &entry, 390, 50, None);
         svg.push_str("</svg>");
         assert!(svg.contains("Alice &amp; Bob"));
-        let bytes = png(&svg, 365).unwrap();
+        let bytes = png(&svg, 320).unwrap();
         assert!(bytes.starts_with(b"\x89PNG\r\n\x1a\n"));
         assert!(bytes.len() > 1_000);
     }

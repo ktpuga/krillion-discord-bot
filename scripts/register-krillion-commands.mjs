@@ -18,7 +18,7 @@ const commands = [
       },
     ],
   },
-  { name: "leaderboard", description: "Show today's player-reported scores" },
+  { name: "leaderboard", description: "Show today's scores" },
   { name: "history", description: "Show your recent submitted scores" },
 ];
 

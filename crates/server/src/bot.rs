@@ -96,13 +96,11 @@ pub(super) async fn submit_score(
     channel_id: Option<&str>,
     include_result: bool,
 ) -> Result<String, String> {
-    let score = krillion_domain::parse_shared_score(raw).map_err(|error| {
-        format!("Could not validate that result: {error} Scores are player-reported; matching emojis only check the total.")
-    })?;
+    let score = krillion_domain::parse_shared_score(raw)
+        .map_err(|error| format!("Could not validate that result: {error}"))?;
     let today = Utc::now().with_timezone(&New_York).date_naive();
     let day = today.to_string();
-    let first_today = app
-        .storage
+    app.storage
         .save_shared_score(
             guild,
             user_id,
@@ -138,14 +136,6 @@ pub(super) async fn submit_score(
         .iter()
         .find(|entry| entry.user_id == user_id)
         .map_or(0, |entry| entry.rank);
-    let (first_player, player_count) = app
-        .storage
-        .shared_player_summary(guild, &day)
-        .await
-        .map_err(|error| {
-            eprintln!("player summary failed: {error}");
-            "Score saved, but could not load the player count.".to_owned()
-        })?;
     let mut message = if include_result {
         format!("**{}'s Krillion result**\n{}\n", user_name, raw.trim())
     } else {
@@ -155,45 +145,7 @@ pub(super) async fn submit_score(
         "**{}** scored **{} points** for Krillion #{} — rank **{}** today.\n",
         user_name, score.score, score.puzzle_number, rank
     ));
-    if player_count > 1 {
-        let noun = if player_count == 2 { "other" } else { "others" };
-        message.push_str(&format!(
-            "{} and {} {} are playing today.\n",
-            first_player,
-            player_count - 1,
-            noun
-        ));
-    } else {
-        message.push_str(&format!("{} is playing today.\n", first_player));
-    }
-    if first_today {
-        let days = app.storage.shared_days(guild).await.map_err(|error| {
-            eprintln!("streak query failed: {error}");
-            "Score saved, but could not load the group streak.".to_owned()
-        })?;
-        let streak = streak_length(&days, today);
-        message.push_str(&format!("Your group is on a {streak} day streak! 🔥🔥🔥\n"));
-        let yesterday = (today - Duration::days(1)).to_string();
-        let previous = app
-            .storage
-            .shared_leaderboard(guild, &yesterday)
-            .await
-            .map_err(|error| {
-                eprintln!("yesterday leaderboard failed: {error}");
-                "Score saved, but could not load yesterday's results.".to_owned()
-            })?;
-        if !previous.is_empty() {
-            message.push_str("Here are yesterday's results:\n");
-            for entry in previous.iter().take(10) {
-                message.push_str(&format!(
-                    "{}. {} — {} pts\n",
-                    entry.rank, entry.username, entry.score
-                ));
-            }
-        }
-    }
-    message.push_str("Player-reported; not verified by Krillion.");
-    Ok(message)
+    Ok(message.trim_end().to_owned())
 }
 
 pub(super) fn streak_length(days: &[String], today: NaiveDate) -> usize {
@@ -304,9 +256,7 @@ async fn run_command(app: &App, interaction: &Value) -> (StatusCode, Json<Value>
                     .collect::<Vec<_>>()
                     .join("\n");
                 response(
-                    format!(
-                        "**Krillion community leaderboard - {day}**\n{lines}\n\nPlayer-reported scores; not verified by Krillion."
-                    ),
+                    format!("**Krillion community leaderboard - {day}**\n{lines}"),
                     false,
                 )
             }
@@ -326,10 +276,7 @@ async fn run_command(app: &App, interaction: &Value) -> (StatusCode, Json<Value>
                     .map(|e| format!("{} - #{} - {} pts", e.local_date, e.puzzle_number, e.score))
                     .collect::<Vec<_>>()
                     .join("\n");
-                response(
-                    format!("**Your recent player-reported scores**\n{lines}"),
-                    true,
-                )
+                response(format!("**Your recent scores**\n{lines}"), true)
             }
             Err(error) => {
                 eprintln!("history failed: {error}");
@@ -388,46 +335,5 @@ mod tests {
         assert_eq!(streak_length(&days, today), 2);
         let yesterday = today - Duration::days(1);
         assert_eq!(streak_length(&days, yesterday), 1);
-    }
-
-    #[cfg(any())]
-    #[tokio::test]
-    async fn first_daily_submission_includes_yesterday_and_player_count() {
-        let app = App {
-            storage: Storage::connect("sqlite::memory:").await.unwrap(),
-            auth: Arc::new(Auth::Dev),
-            discord_public_key: String::new(),
-            activity_url: String::new(),
-            discord_guild_id: "guild".into(),
-            discord_bot_token: String::new(),
-        };
-        let raw = "Krillion #158 🦐\n195\n🫧🐟🐟⬛🫧🏮🐟";
-        let score = krillion_domain::parse_shared_score(raw).unwrap();
-        let yesterday =
-            (Utc::now().with_timezone(&New_York).date_naive() - Duration::days(1)).to_string();
-        app.storage
-            .save_shared_score("guild", "old", "Yesterday", &yesterday, &score, None, 1)
-            .await
-            .unwrap();
-        let first = submit_score(
-            &app,
-            "guild",
-            "a",
-            "Alice",
-            raw,
-            None,
-            Some("channel"),
-            true,
-        )
-        .await
-        .unwrap();
-        assert!(first.contains("Your group is on a 2 day streak!"));
-        assert!(first.contains("Here are yesterday's results:"));
-        assert!(first.contains("Alice is playing today."));
-        let second = submit_score(&app, "guild", "b", "Bob", raw, None, Some("channel"), false)
-            .await
-            .unwrap();
-        assert!(second.contains("Alice and 1 other are playing today."));
-        assert!(!second.contains("Here are yesterday's results:"));
     }
 }

@@ -3,6 +3,7 @@ mod bot;
 mod cards;
 mod error;
 mod gateway;
+mod presence;
 #[cfg(test)]
 mod tests;
 

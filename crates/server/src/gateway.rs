@@ -5,9 +5,9 @@ use futures_util::{SinkExt, StreamExt};
 use serde_json::{Value, json};
 use tokio_tungstenite::{connect_async, tungstenite::Message};
 
-use super::{App, bot, cards};
+use super::{App, bot, cards, presence::PresenceTracker};
 
-const INTENTS: u32 = (1 << 9) | (1 << 15); // GUILD_MESSAGES | MESSAGE_CONTENT
+const MESSAGE_INTENTS: u32 = (1 << 9) | (1 << 15); // GUILD_MESSAGES | MESSAGE_CONTENT
 
 fn websocket_url(base: &str) -> anyhow::Result<String> {
     let mut url = reqwest::Url::parse(base)?;
@@ -23,12 +23,20 @@ fn websocket_url(base: &str) -> anyhow::Result<String> {
 
 pub(super) async fn run(app: App) {
     let http = reqwest::Client::new();
+    let mut presence = PresenceTracker::from_env();
     let mut session_id: Option<String> = None;
     let mut resume_url: Option<String> = None;
     let mut sequence: Option<i64> = None;
     loop {
-        if let Err(error) =
-            connect(&app, &http, &mut session_id, &mut resume_url, &mut sequence).await
+        if let Err(error) = connect(
+            &app,
+            &http,
+            &mut presence,
+            &mut session_id,
+            &mut resume_url,
+            &mut sequence,
+        )
+        .await
         {
             eprintln!("Discord Gateway disconnected: {error}");
             if error
@@ -45,6 +53,7 @@ pub(super) async fn run(app: App) {
 async fn connect(
     app: &App,
     http: &reqwest::Client,
+    presence: &mut PresenceTracker,
     session_id: &mut Option<String>,
     resume_url: &mut Option<String>,
     sequence: &mut Option<i64>,
@@ -84,7 +93,7 @@ async fn connect(
     let identify = if let (Some(session), Some(seq)) = (session_id.as_ref(), *sequence) {
         json!({"op":6,"d":{"token":app.discord_bot_token,"session_id":session,"seq":seq}})
     } else {
-        json!({"op":2,"d":{"token":app.discord_bot_token,"intents":INTENTS,"properties":{"os":"linux","browser":"krillion","device":"krillion"}}})
+        json!({"op":2,"d":{"token":app.discord_bot_token,"intents":MESSAGE_INTENTS | presence.intent(),"properties":{"os":"linux","browser":"krillion","device":"krillion"}}})
     };
     socket
         .send(Message::Text(identify.to_string().into()))
@@ -105,7 +114,7 @@ async fn connect(
                 if let Message::Close(Some(frame)) = &incoming {
                     let code = u16::from(frame.code);
                     if matches!(code, 4004 | 4013 | 4014) {
-                        anyhow::bail!("Gateway configuration rejected (close code {code}); check the bot token and Message Content Intent");
+                        anyhow::bail!("Gateway configuration rejected (close code {code}); check the bot token and enabled Gateway intents (Message Content and Guild Presences)");
                     }
                     anyhow::bail!("Gateway closed (code {code})");
                 }
@@ -115,11 +124,13 @@ async fn connect(
                 match event["op"].as_i64() {
                     Some(0) => match event["t"].as_str() {
                         Some("READY") => {
+                            presence.clear();
                             *session_id = event["d"]["session_id"].as_str().map(str::to_owned);
                             *resume_url = event["d"]["resume_gateway_url"].as_str().map(str::to_owned);
                             eprintln!("Discord Gateway connected");
                         }
                         Some("MESSAGE_CREATE") => handle_message(app, http, &event["d"]).await,
+                        Some("PRESENCE_UPDATE") => presence.handle(app, http, &event["d"]).await,
                         _ => {}
                     },
                     Some(1) => {

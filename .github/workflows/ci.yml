@@ -13,3 +13,22 @@ jobs:
       - run: cargo fmt --all -- --check
       - run: cargo test --workspace
       - run: cargo clippy --workspace --all-targets -- -D warnings
+  deploy:
+    needs: rust
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Dokploy deployment
+        env:
+          DOKPLOY_WEBHOOK_URL: ${{ secrets.DOKPLOY_WEBHOOK_URL }}
+          PUSH_REF: ${{ github.ref }}
+        run: |
+          if [ -z "$DOKPLOY_WEBHOOK_URL" ]; then
+            echo "Set the DOKPLOY_WEBHOOK_URL GitHub Actions secret first."
+            exit 1
+          fi
+          curl --fail-with-body --silent --show-error \
+            --request POST "$DOKPLOY_WEBHOOK_URL" \
+            --header 'Content-Type: application/json' \
+            --header 'X-GitHub-Event: push' \
+            --data "{\"ref\":\"$PUSH_REF\"}"
