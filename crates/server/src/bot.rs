@@ -240,8 +240,6 @@ async fn run_command(app: &App, interaction: &Value) -> (StatusCode, Json<Value>
                         let guild = guild.to_owned();
                         let user_id = user_id.clone();
                         let day = day.clone();
-                        let application_id = application_id;
-                        let interaction_token = interaction_token;
                         let message = message.clone();
                         tokio::spawn(async move {
                             let client = reqwest::Client::new();
