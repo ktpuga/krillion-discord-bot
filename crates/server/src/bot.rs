@@ -94,7 +94,6 @@ pub(super) async fn submit_score(
     raw: &str,
     avatar_hash: Option<&str>,
     channel_id: Option<&str>,
-    include_result: bool,
 ) -> Result<String, String> {
     let score = krillion_domain::parse_shared_score(raw)
         .map_err(|error| format!("Could not validate that result: {error}"))?;
@@ -136,16 +135,10 @@ pub(super) async fn submit_score(
         .iter()
         .find(|entry| entry.user_id == user_id)
         .map_or(0, |entry| entry.rank);
-    let mut message = if include_result {
-        format!("**{}'s Krillion result**\n{}\n", user_name, raw.trim())
-    } else {
-        String::new()
-    };
-    message.push_str(&format!(
-        "**{}** scored **{} points** for Krillion #{} — rank **{}** today.\n",
+    Ok(format!(
+        "{} scored {} points for Krillion #{} — rank {} today.",
         user_name, score.score, score.puzzle_number, rank
-    ));
-    Ok(message.trim_end().to_owned())
+    ))
 }
 
 pub(super) fn streak_length(days: &[String], today: NaiveDate) -> usize {
@@ -184,7 +177,46 @@ async fn run_command(app: &App, interaction: &Value) -> (StatusCode, Json<Value>
     let day = Utc::now().with_timezone(&New_York).date_naive().to_string();
     match name {
         "krillion" => {
-            let body = json!({"type":4,"data":{"content":"Krillion daily dive: play the official game, then share your copied result with `/submit-score` to join this community leaderboard.","components":[{"type":1,"components":[{"type":2,"style":5,"label":"Play now!","url":app.activity_url}]}]}});
+            if let (Some(application_id), Some(token)) = (
+                interaction.get("application_id").and_then(Value::as_str),
+                interaction.get("token").and_then(Value::as_str),
+            ) {
+                let app = app.clone();
+                let application_id = application_id.to_owned();
+                let token = token.to_owned();
+                let guild = guild.to_owned();
+                let day = day.clone();
+                tokio::spawn(async move {
+                    let result: anyhow::Result<()> = async {
+                        let rows = app.storage.score_cards(&guild, &day).await?;
+                        let client = reqwest::Client::new();
+                        let png = cards::final_png(
+                            &client,
+                            &day,
+                            &rows[..rows.len().min(cards::PER_PAGE)],
+                            rows.len(),
+                            0,
+                            1,
+                            rows.len().div_ceil(cards::PER_PAGE).max(1),
+                        )
+                        .await?;
+                        let payload = json!({"embeds":[{"image":{"url":"attachment://leaderboard.png"}}],"attachments":[{"id":0,"filename":"leaderboard.png"}]});
+                        let form = reqwest::multipart::Form::new()
+                            .text("payload_json", payload.to_string())
+                            .part("files[0]", reqwest::multipart::Part::bytes(png)
+                                .file_name("leaderboard.png")
+                                .mime_str("image/png")?);
+                        client.patch(format!("https://discord.com/api/v10/webhooks/{application_id}/{token}/messages/@original"))
+                            .multipart(form).send().await?.error_for_status()?;
+                        Ok(())
+                    }
+                    .await;
+                    if let Err(error) = result {
+                        eprintln!("krillion leaderboard image failed: {error}");
+                    }
+                });
+            }
+            let body = json!({"type":4,"data":{"content":"Play Krillion, then share your copied result with `/submit-score` to join this leaderboard.","components":[{"type":1,"components":[{"type":2,"style":5,"label":"Play now!","url":app.activity_url}]}]}});
             (StatusCode::OK, Json(body))
         }
         "submit-score" => {
@@ -202,14 +234,24 @@ async fn run_command(app: &App, interaction: &Value) -> (StatusCode, Json<Value>
                 .or_else(|| interaction.pointer("/user/avatar"))
                 .and_then(Value::as_str);
             let channel = interaction.get("channel_id").and_then(Value::as_str);
-            match submit_score(app, guild, &user_id, &user_name, raw, avatar, channel, true).await {
+            match submit_score(app, guild, &user_id, &user_name, raw, avatar, channel).await {
                 Ok(message) => {
-                    if let Some(channel) = channel.filter(|_| !app.discord_bot_token.is_empty()) {
+                    let application_id = interaction
+                        .get("application_id")
+                        .and_then(Value::as_str)
+                        .map(str::to_owned);
+                    let interaction_token = interaction
+                        .get("token")
+                        .and_then(Value::as_str)
+                        .map(str::to_owned);
+                    if channel.is_some() && !app.discord_bot_token.is_empty() {
                         let app = app.clone();
-                        let channel = channel.to_owned();
                         let guild = guild.to_owned();
                         let user_id = user_id.clone();
                         let day = day.clone();
+                        let application_id = application_id;
+                        let interaction_token = interaction_token;
+                        let message = message.clone();
                         tokio::spawn(async move {
                             let client = reqwest::Client::new();
                             let result = async {
@@ -219,15 +261,20 @@ async fn run_command(app: &App, interaction: &Value) -> (StatusCode, Json<Value>
                                     .find(|row| row.user_id == user_id)
                                     .ok_or_else(|| anyhow::anyhow!("submitted score missing"))?;
                                 let png = cards::personal_png(&client, entry).await?;
-                                cards::post_png(
-                                    &app,
-                                    &client,
-                                    &channel,
-                                    "Your Krillion result card",
-                                    png,
-                                    None,
-                                )
-                                .await
+                                match (application_id.as_deref(), interaction_token.as_deref()) {
+                                    (Some(application_id), Some(interaction_token)) => {
+                                        cards::edit_interaction_response(
+                                            &client,
+                                            application_id,
+                                            interaction_token,
+                                            &message,
+                                            png,
+                                            &app.activity_url,
+                                        )
+                                        .await
+                                    }
+                                    _ => anyhow::bail!("interaction response credentials missing"),
+                                }
                             }
                             .await;
                             if let Err(error) = result {
@@ -235,7 +282,11 @@ async fn run_command(app: &App, interaction: &Value) -> (StatusCode, Json<Value>
                             }
                         });
                     }
-                    response(message, false)
+                    (StatusCode::OK, Json(json!({"type":4,"data":{
+                        "content":message,
+                        "allowed_mentions":{"parse":[]},
+                        "components":[{"type":1,"components":[{"type":2,"style":5,"label":"Play now!","url":app.activity_url}]}]
+                    }})))
                 }
                 Err(error) => response(error, true),
             }

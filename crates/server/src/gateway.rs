@@ -199,7 +199,6 @@ async fn handle_message(app: &App, http: &reqwest::Client, message: &Value) {
         raw,
         avatar,
         Some(channel_id),
-        false,
     )
     .await
     {

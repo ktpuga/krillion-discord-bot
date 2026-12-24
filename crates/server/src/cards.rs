@@ -248,6 +248,39 @@ pub(super) async fn post_png(
     post_png_with_mentions(app, client, channel, caption, bytes, reply_to, &[]).await
 }
 
+pub(super) async fn edit_interaction_response(
+    client: &Client,
+    application_id: &str,
+    interaction_token: &str,
+    caption: &str,
+    bytes: Vec<u8>,
+    activity_url: &str,
+) -> Result<()> {
+    let payload = json!({
+        "content": caption,
+        "attachments": [{"id": "0", "filename": "krillion.png"}],
+        "allowed_mentions": {"parse": []},
+        "components": [{"type":1,"components":[{"type":2,"style":5,"label":"Play now!","url":activity_url}]}]
+    });
+    let form = multipart::Form::new()
+        .text("payload_json", payload.to_string())
+        .part(
+            "files[0]",
+            multipart::Part::bytes(bytes)
+                .file_name("krillion.png")
+                .mime_str("image/png")?,
+        );
+    client
+        .patch(format!(
+            "https://discord.com/api/v10/webhooks/{application_id}/{interaction_token}/messages/@original"
+        ))
+        .multipart(form)
+        .send()
+        .await?
+        .error_for_status()?;
+    Ok(())
+}
+
 #[allow(clippy::too_many_arguments)]
 async fn post_png_with_mentions(
     app: &App,
@@ -352,24 +385,34 @@ async fn publish_day(app: &App, client: &Client, channel: &str, day: &str) -> Re
     let date = NaiveDate::parse_from_str(day, "%Y-%m-%d")?;
     let streak = bot::streak_length(&app.storage.shared_days(&app.discord_guild_id).await?, date);
     let pages = rows.len().div_ceil(PER_PAGE);
+    let mut images = Vec::new();
     for (index, chunk) in rows.chunks(PER_PAGE).enumerate() {
         let bytes = final_png(client, day, chunk, rows.len(), streak, index + 1, pages).await?;
-        let intro = if date == Utc::now().with_timezone(&New_York).date_naive() - Days::days(1) {
-            "Here are yesterday's results"
-        } else {
-            "Here are the results"
-        };
-        let streak_emojis = WILLWEIRD_EMOJI.repeat(3);
-        let mut caption = format!(
-            "Your group is on a {streak} day streak! {streak_emojis}\n{intro} for Krillion #{} ({day}):\n{}",
-            rows[0].puzzle_number,
-            leaderboard_lines(chunk, rows[0].score),
-        );
-        if pages > 1 {
-            caption.push_str(&format!(" Page {}/{}.", index + 1, pages));
+        images.push(bytes);
+    }
+    let intro = if date == Utc::now().with_timezone(&New_York).date_naive() - Days::days(1) {
+        "Here are yesterday's results"
+    } else {
+        "Here are the results"
+    };
+    let caption = format!(
+        "Your group is on a {streak} day streak! {}\n{intro} for Krillion #{} ({day}):\n{}",
+        WILLWEIRD_EMOJI.repeat(3), rows[0].puzzle_number, leaderboard_lines(&rows, rows[0].score)
+    );
+    let mention_ids: Vec<String> = rows.iter().map(|row| row.user_id.clone()).collect();
+    for (batch, group) in images.chunks(10).enumerate() {
+        let mut form = multipart::Form::new();
+        for (index, bytes) in group.iter().enumerate() {
+            form = form.part(format!("files[{index}]"), multipart::Part::bytes(bytes.clone())
+                .file_name(format!("krillion-{}.png", batch * 10 + index + 1))
+                .mime_str("image/png")?);
         }
-        let mention_ids: Vec<String> = chunk.iter().map(|row| row.user_id.clone()).collect();
-        post_png_with_mentions(app, client, channel, &caption, bytes, None, &mention_ids).await?;
+        let payload = json!({"content":if batch == 0 {caption.as_str()} else {""},
+            "allowed_mentions":{"users":if batch == 0 {mention_ids.as_slice()} else {&[]}}});
+        client.post(format!("https://discord.com/api/v10/channels/{channel}/messages"))
+            .header("Authorization", format!("Bot {}", app.discord_bot_token))
+            .multipart(form.text("payload_json", payload.to_string()))
+            .send().await?.error_for_status()?;
     }
     Ok(())
 }
