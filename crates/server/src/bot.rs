@@ -273,11 +273,14 @@ async fn run_command(app: &App, interaction: &Value) -> (StatusCode, Json<Value>
                             }
                         });
                     }
-                    (StatusCode::OK, Json(json!({"type":4,"data":{
-                        "content":message,
-                        "allowed_mentions":{"parse":[]},
-                        "components":[{"type":1,"components":[{"type":2,"style":5,"label":"Play now!","url":app.activity_url}]}]
-                    }})))
+                    (
+                        StatusCode::OK,
+                        Json(json!({"type":4,"data":{
+                            "content":message,
+                            "allowed_mentions":{"parse":[]},
+                            "components":[{"type":1,"components":[{"type":2,"style":5,"label":"Play now!","url":app.activity_url}]}]
+                        }})),
+                    )
                 }
                 Err(error) => response(error, true),
             }

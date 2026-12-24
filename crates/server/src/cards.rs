@@ -237,7 +237,11 @@ pub(super) async fn final_png(
     png(&svg, height)
 }
 
-pub(super) fn live_leaderboard_png(day: &str, rows: &[ScoreCardEntry], total: usize) -> Result<Vec<u8>> {
+pub(super) fn live_leaderboard_png(
+    day: &str,
+    rows: &[ScoreCardEntry],
+    total: usize,
+) -> Result<Vec<u8>> {
     let height = 150 + rows.len().max(1) as u32 * 76;
     let mut svg = start_svg(height);
     svg.push_str(&format!(r##"<text x="50" y="58" font-size="30" font-weight="bold">KRILLION · TODAY'S LEADERBOARD</text>
@@ -248,13 +252,27 @@ pub(super) fn live_leaderboard_png(day: &str, rows: &[ScoreCardEntry], total: us
     for (index, row) in rows.iter().enumerate() {
         let y = 118 + index as u32 * 76;
         let name = xml(&row.username.chars().take(24).collect::<String>());
-        svg.push_str(&format!(r##"<rect x="40" y="{y}" width="1020" height="64" rx="12" fill="#1c1e23"/>
+        svg.push_str(&format!(
+            r##"<rect x="40" y="{y}" width="1020" height="64" rx="12" fill="#1c1e23"/>
 <text x="60" y="{}" font-size="21">#{}  {name}</text>
-<text x="495" y="{}" font-size="21">{} pts</text>"##, y + 42, row.rank, y + 42, row.score));
+<text x="495" y="{}" font-size="21">{} pts</text>"##,
+            y + 42,
+            row.rank,
+            y + 42,
+            row.score
+        ));
         for (slot, tier) in row.tiers.iter().take(7).enumerate() {
-            let glyph = row.symbols.get(slot).map(String::as_str).unwrap_or_else(|| symbol(*tier));
-            svg.push_str(&format!(r##"<text x="{}" y="{}" font-size="27" class="emoji">{}</text>"##,
-                675 + slot as u32 * 52, y + 43, xml(glyph)));
+            let glyph = row
+                .symbols
+                .get(slot)
+                .map(String::as_str)
+                .unwrap_or_else(|| symbol(*tier));
+            svg.push_str(&format!(
+                r##"<text x="{}" y="{}" font-size="27" class="emoji">{}</text>"##,
+                675 + slot as u32 * 52,
+                y + 43,
+                xml(glyph)
+            ));
         }
     }
     svg.push_str("</svg>");
@@ -421,22 +439,32 @@ async fn publish_day(app: &App, client: &Client, channel: &str, day: &str) -> Re
     };
     let caption = format!(
         "Your group is on a {streak} day streak! {}\n{intro} for Krillion #{} ({day}):\n{}",
-        WILLWEIRD_EMOJI.repeat(3), rows[0].puzzle_number, leaderboard_lines(&rows, rows[0].score)
+        WILLWEIRD_EMOJI.repeat(3),
+        rows[0].puzzle_number,
+        leaderboard_lines(&rows, rows[0].score)
     );
     let mention_ids: Vec<String> = rows.iter().map(|row| row.user_id.clone()).collect();
     for (batch, group) in images.chunks(10).enumerate() {
         let mut form = multipart::Form::new();
         for (index, bytes) in group.iter().enumerate() {
-            form = form.part(format!("files[{index}]"), multipart::Part::bytes(bytes.clone())
-                .file_name(format!("krillion-{}.png", batch * 10 + index + 1))
-                .mime_str("image/png")?);
+            form = form.part(
+                format!("files[{index}]"),
+                multipart::Part::bytes(bytes.clone())
+                    .file_name(format!("krillion-{}.png", batch * 10 + index + 1))
+                    .mime_str("image/png")?,
+            );
         }
         let payload = json!({"content":if batch == 0 {caption.as_str()} else {""},
             "allowed_mentions":{"users":if batch == 0 {mention_ids.as_slice()} else {&[]}}});
-        client.post(format!("https://discord.com/api/v10/channels/{channel}/messages"))
+        client
+            .post(format!(
+                "https://discord.com/api/v10/channels/{channel}/messages"
+            ))
             .header("Authorization", format!("Bot {}", app.discord_bot_token))
             .multipart(form.text("payload_json", payload.to_string()))
-            .send().await?.error_for_status()?;
+            .send()
+            .await?
+            .error_for_status()?;
     }
     Ok(())
 }
