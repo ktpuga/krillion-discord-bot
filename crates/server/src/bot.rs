@@ -190,16 +190,7 @@ async fn run_command(app: &App, interaction: &Value) -> (StatusCode, Json<Value>
                     let result: anyhow::Result<()> = async {
                         let rows = app.storage.score_cards(&guild, &day).await?;
                         let client = reqwest::Client::new();
-                        let png = cards::final_png(
-                            &client,
-                            &day,
-                            &rows[..rows.len().min(cards::PER_PAGE)],
-                            rows.len(),
-                            0,
-                            1,
-                            rows.len().div_ceil(cards::PER_PAGE).max(1),
-                        )
-                        .await?;
+                        let png = cards::live_leaderboard_png(&day, &rows[..rows.len().min(40)], rows.len())?;
                         let payload = json!({"embeds":[{"image":{"url":"attachment://leaderboard.png"}}],"attachments":[{"id":0,"filename":"leaderboard.png"}]});
                         let form = reqwest::multipart::Form::new()
                             .text("payload_json", payload.to_string())

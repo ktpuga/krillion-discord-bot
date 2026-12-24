@@ -213,15 +213,15 @@ pub(super) async fn final_png(
     rows: &[ScoreCardEntry],
     total_players: usize,
     streak: usize,
-    page: usize,
-    pages: usize,
+    _page: usize,
+    _pages: usize,
 ) -> Result<Vec<u8>> {
     let height = 210 + (rows.len().div_ceil(3) as u32) * 270;
     let mut svg = start_svg(height);
     let puzzle = rows.first().map_or(0, |row| row.puzzle_number);
     svg.push_str(&format!(r##"<text x="50" y="62" font-size="30" font-weight="bold">KRILLION #{puzzle} · FINAL RESULTS</text>
 <text x="50" y="97" font-size="17" class="muted">{} · GROUP STREAK: {} DAYS 🔥🔥🔥</text>
-<text x="50" y="129" font-size="17" class="muted">{} players played on {} · page {page}/{pages}</text>"##,
+<text x="50" y="129" font-size="17" class="muted">{} players played on {}</text>"##,
         xml(day), streak, total_players, xml(day)));
     let avatars = futures_util::future::join_all(
         rows.iter()
@@ -232,6 +232,30 @@ pub(super) async fn final_png(
         let x = 50 + (index % 3) as u32 * 350;
         let y = 162 + (index / 3) as u32 * 270;
         draw_card(&mut svg, row, x, y, avatar_uri.as_deref());
+    }
+    svg.push_str("</svg>");
+    png(&svg, height)
+}
+
+pub(super) fn live_leaderboard_png(day: &str, rows: &[ScoreCardEntry], total: usize) -> Result<Vec<u8>> {
+    let height = 150 + rows.len().max(1) as u32 * 76;
+    let mut svg = start_svg(height);
+    svg.push_str(&format!(r##"<text x="50" y="58" font-size="30" font-weight="bold">KRILLION · TODAY'S LEADERBOARD</text>
+<text x="50" y="91" font-size="17" class="muted">{} · {} players</text>"##, xml(day), total));
+    if rows.is_empty() {
+        svg.push_str(r##"<text x="50" y="162" font-size="23">No scores submitted yet. Be the first to play!</text>"##);
+    }
+    for (index, row) in rows.iter().enumerate() {
+        let y = 118 + index as u32 * 76;
+        let name = xml(&row.username.chars().take(24).collect::<String>());
+        svg.push_str(&format!(r##"<rect x="40" y="{y}" width="1020" height="64" rx="12" fill="#1c1e23"/>
+<text x="60" y="{}" font-size="21">#{}  {name}</text>
+<text x="495" y="{}" font-size="21">{} pts</text>"##, y + 42, row.rank, y + 42, row.score));
+        for (slot, tier) in row.tiers.iter().take(7).enumerate() {
+            let glyph = row.symbols.get(slot).map(String::as_str).unwrap_or_else(|| symbol(*tier));
+            svg.push_str(&format!(r##"<text x="{}" y="{}" font-size="27" class="emoji">{}</text>"##,
+                675 + slot as u32 * 52, y + 43, xml(glyph)));
+        }
     }
     svg.push_str("</svg>");
     png(&svg, height)
